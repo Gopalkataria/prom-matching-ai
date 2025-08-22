@@ -14,49 +14,84 @@ export function Main() {
   useEffect(() => {
     try {
       const storedUser = localStorage.getItem('userProfile');
-      const storedMatch = localStorage.getItem('userMatch');
       if (storedUser) {
-        setUser(JSON.parse(storedUser));
-      }
-      if (storedMatch) {
-        setMatch(JSON.parse(storedMatch));
+        const parsedUser = JSON.parse(storedUser);
+        // Basic validation
+        if(parsedUser.id) {
+          setUser(parsedUser);
+          const storedMatch = localStorage.getItem(`userMatch_${parsedUser.id}`);
+          if (storedMatch) {
+            setMatch(JSON.parse(storedMatch));
+          }
+        } else {
+            localStorage.removeItem('userProfile');
+        }
       }
     } catch (error) {
       console.error("Failed to parse from localStorage", error);
       localStorage.removeItem('userProfile');
-      localStorage.removeItem('userMatch');
     }
     setIsLoading(false);
   }, []);
 
-  const handleLogin = (id: string, pseudoname: string) => {
-    const newUser: UserProfile = {
-      id,
-      pseudoname,
-      name: '',
-      about: '',
-      genderPreference: 'Everyone',
-    };
-    setUser(newUser);
+  const handleLogin = (loggedInUser: UserProfile) => {
+    // Check if there's existing data for this user
+    const storedUser = localStorage.getItem('userProfile');
+    let finalUser = loggedInUser;
+
+    if (storedUser) {
+        try {
+            const parsedUser = JSON.parse(storedUser);
+            if(parsedUser.id === loggedInUser.id) {
+                // User is logging back in, keep their profile data
+                finalUser = parsedUser;
+            }
+        } catch(e) {
+            console.error("Error parsing existing user profile", e);
+        }
+    }
+    
+    setUser(finalUser);
+    localStorage.setItem('userProfile', JSON.stringify(finalUser));
+
+    // Load their specific match data
+    const storedMatch = localStorage.getItem(`userMatch_${finalUser.id}`);
+    if (storedMatch) {
+      try {
+        setMatch(JSON.parse(storedMatch));
+      } catch(e) {
+        console.error("Error parsing existing match data", e)
+        setMatch(undefined);
+        localStorage.removeItem(`userMatch_${finalUser.id}`);
+      }
+    } else {
+      setMatch(undefined);
+    }
   };
 
   const handleProfileUpdate = (profile: UserProfile) => {
     setUser(profile);
     localStorage.setItem('userProfile', JSON.stringify(profile));
-    setMatch(undefined);
-    localStorage.removeItem('userMatch');
+    setMatch(undefined); // Reset match status on profile update
+    localStorage.removeItem(`userMatch_${profile.id}`);
   };
   
   const handleMatchFound = (matchData: MatchData | null) => {
-    setMatch(matchData);
-    localStorage.setItem('userMatch', JSON.stringify(matchData));
+    if(user){
+        setMatch(matchData);
+        localStorage.setItem(`userMatch_${user.id}`, JSON.stringify(matchData));
+    }
   };
 
   const handleLogout = () => {
+    if (user) {
+        localStorage.removeItem(`userMatch_${user.id}`);
+    }
     setUser(null);
     setMatch(undefined);
-    localStorage.removeItem('userProfile');
-    localStorage.removeItem('userMatch');
+    // Don't remove userProfile on logout, so they can log back in
+    // and find their existing profile.
+    // localStorage.removeItem('userProfile');
   }
 
   if (isLoading) {

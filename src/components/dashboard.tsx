@@ -5,7 +5,7 @@ import { ProfileForm } from '@/components/profile-form';
 import { MatchDisplay } from '@/components/match-display';
 import { Button } from '@/components/ui/button';
 import { useState } from 'react';
-import { findMatchAction } from '@/app/actions';
+import { findMatchAction, logoutAction } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Heart, Loader2, LogOut, Sparkles } from 'lucide-react';
@@ -20,6 +20,7 @@ interface DashboardProps {
 
 export function Dashboard({ user, match, onProfileUpdate, onMatchFound, onLogout }: DashboardProps) {
   const [isMatching, setIsMatching] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const { toast } = useToast();
   
   const isProfileComplete = user.name && user.about;
@@ -45,6 +46,13 @@ export function Dashboard({ user, match, onProfileUpdate, onMatchFound, onLogout
     setIsMatching(false);
   };
 
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    await logoutAction();
+    onLogout();
+    setIsLoggingOut(false);
+  }
+
   if (!isProfileComplete) {
     return <ProfileForm user={user} onProfileUpdate={onProfileUpdate} />;
   }
@@ -52,8 +60,8 @@ export function Dashboard({ user, match, onProfileUpdate, onMatchFound, onLogout
   return (
     <div className="w-full max-w-2xl text-center flex flex-col items-center gap-8 animate-bounce-in relative">
         <div className="absolute top-0 right-0">
-            <Button variant="ghost" onClick={onLogout} className="rounded-full">
-                <LogOut className="mr-2 h-4 w-4" />
+            <Button variant="ghost" onClick={handleLogout} className="rounded-full" disabled={isLoggingOut}>
+                {isLoggingOut ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <LogOut className="mr-2 h-4 w-4" />}
                 Logout
             </Button>
         </div>

@@ -5,23 +5,36 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Heart } from 'lucide-react';
-import { generatePseudoname } from '@/lib/mock-data';
+import { Heart, Loader2 } from 'lucide-react';
+import { loginAction } from '@/app/actions';
+import type { UserProfile } from '@/lib/types';
+import { useToast } from '@/hooks/use-toast';
+
 
 interface LoginFormProps {
-  onLogin: (id: string, pseudoname: string) => void;
+  onLogin: (user: UserProfile) => void;
 }
 
 export function LoginForm({ onLogin }: LoginFormProps) {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (username) {
-        const pseudoname = generatePseudoname();
-        onLogin(username, pseudoname);
+    setIsLoading(true);
+    const formData = new FormData(e.currentTarget);
+    const result = await loginAction(formData);
+
+    if (result.success && result.user) {
+      onLogin(result.user);
+    } else {
+      toast({
+        title: 'Login Failed',
+        description: result.error || 'An unknown error occurred.',
+        variant: 'destructive',
+      });
     }
+    setIsLoading(false);
   };
 
   return (
@@ -40,26 +53,31 @@ export function LoginForm({ onLogin }: LoginFormProps) {
                         <Label htmlFor="username">CAS Username</Label>
                         <Input 
                             id="username" 
+                            name="username"
                             placeholder="e.g., rishabh.agrawal" 
                             required 
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
                         />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="password">Password</Label>
                         <Input 
                             id="password" 
+                            name="password"
                             type="password" 
                             required 
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
                         />
                     </div>
                 </CardContent>
                 <CardFooter>
-                    <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground font-bold text-lg h-12 shadow-lg transform hover:scale-105 transition-transform">
-                        Login & Get Matched
+                    <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground font-bold text-lg h-12 shadow-lg transform hover:scale-105 transition-transform" disabled={isLoading}>
+                        {isLoading ? (
+                            <>
+                                <Loader2 className="mr-2 h-6 w-6 animate-spin" />
+                                Authenticating...
+                            </>
+                        ) : (
+                            "Login & Get Matched"
+                        )}
                     </Button>
                 </CardFooter>
             </form>
